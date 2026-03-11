@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prado67 Interactive Code Preview</title>
+    <style>
+        /* =========================================================
+           PRADO67 BRAND & THEME VARIABLES
+           Dark, futuristic, glassmorphism, gold accents
+           ========================================================= */
+        :root {
+            --bg-base: #09090b;
+            --bg-panel: rgba(24, 24, 27, 0.65);
+            --bg-panel-hover: rgba(39, 39, 42, 0.8);
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-focus: rgba(212, 175, 55, 0.5);
+            
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #52525b;
+            
+            --accent-gold: #d4af37;
+            --accent-glow: rgba(212, 175, 55, 0.15);
+            
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+            
+            --radius-lg: 12px;
+            --radius-md: 8px;
+            --radius-sm: 4px;
+            
+            --transition-fast: 0.15s ease;
+            --transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Low Power Mode adjustments */
+        body.low-power {
+            --bg-panel: #18181b; /* Remove transparency */
+            backdrop-filter: none !important;
+        }
+        body.low-power * {
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+        }
+
+        /* =========================================================
+           BASE STYLES & LAYOUT
+           ========================================================= */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 1.5rem;
+            min-height: 100vh;
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(255, 255, 255, 0.02) 0%, transparent 50%);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 60%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: -1;
+            filter: blur(40px);
+        }
+        .glow-1 { top: -10%; left: -10%; }
+        .glow-2 { bottom: -20%; right: -10%; }
+
+        /* =========================================================
+           NAVIGATION BAR
+           ========================================================= */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(9, 9, 11, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-subtle);
+            z-index: 1000;
+            transition: var(--transition-smooth);
+        }
+
+        .navbar.scrolled {
+            padding: 0.75rem 5%;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .brand-logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-gold);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-gold);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background: var(--accent-gold);
+            transition: var(--transition-smooth);
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-primary);
+        }
+
+        .nav-links a:hover::after, .nav-links a.active::after {
+            width: 100%;
+        }
+
+        .hamburger {
+            display: none;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+        }
+
+        /* Main App Container */
+        .prado-container {
+            width: 100%;
+            max-width: 1440px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            flex: 1;
+            margin-top: 5rem; /* <-- YAHI FIX HAI! */
+        }
+
+        /* Header Area */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+        }
+
+        .brand-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-logo {
+            width: 12px;
+            height: 12px;
+            background: var(--accent-gold);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-gold);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Main Workspace Grid */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            flex: 1;
+            min-height: 600px;
+        }
+
+        /* Panels (Editor & Preview) */
+        .panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .panel-title {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        /* =========================================================
+           BUTTONS & INPUTS
+           ========================================================= */
+        button {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-primary);
+            padding: 0.4rem 0.8rem;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        button:hover {
+            background: var(--bg-panel-hover);
+            border-color: var(--border-subtle);
+        }
+
+        button:focus-visible {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 2px var(--accent-glow);
+        }
+
+        button.active {
+            color: var(--accent-gold);
+            background: var(--accent-glow);
+            border-color: var(--border-focus);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent-gold);
+            color: #000;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background: #e6c24d;
+            border-color: transparent;
+        }
+
+        select {
+            background: var(--bg-base);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            padding: 0.3rem 0.6rem;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--border-focus);
+        }
+
+        /* Custom Checkbox Toggle */
+        .toggle-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .toggle-wrapper input {
+            display: none;
+        }
+        
+        .toggle-slider {
+            width: 32px;
+            height: 18px;
+            background: var(--bg-base);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            position: relative;
+            transition: var(--transition-fast);
+        }
+        
+        .toggle-slider::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 12px;
+            height: 12px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            transition: var(--transition-fast);
+        }
+
+        input:checked + .toggle-slider {
+            background: var(--accent-gold);
+            border-color: var(--accent-gold);
+        }
+
+        input:checked + .toggle-slider::after {
+            background: #000;
+            transform: translateX(14px);
+        }
+
+        /* =========================================================
+           EDITOR AREA
+           ========================================================= */
+        .editor-container {
+            flex: 1;
+            display: flex;
+            position: relative;
+            background: var(--bg-base);
+            overflow: hidden;
+        }
+
+        .scroll-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: var(--accent-gold);
+            width: 0%;
+            z-index: 10;
+            transition: width 0.1s linear;
+        }
+
+        .line-numbers {
+            padding: 1rem 0.5rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-right: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            text-align: right;
+            user-select: none;
+            min-width: 3rem;
+            overflow: hidden;
+        }
+
+        .line-number {
+            line-height: 1.6;
+        }
+
+        .code-area {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            margin: 0;
+            scroll-behavior: smooth;
+        }
+
+        /* Custom Scrollbar for code area */
+        .code-area::-webkit-scrollbar { width: 8px; height: 8px; }
+        .code-area::-webkit-scrollbar-track { background: transparent; }
+        .code-area::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 4px; }
+        .code-area::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        .code-line {
+            line-height: 1.6;
+            white-space: pre;
+            border-left: 2px solid transparent;
+            padding-left: 0.5rem;
+            margin-left: -0.5rem;
+        }
+
+        .code-line.active {
+            background: rgba(255, 255, 255, 0.03);
+            border-left-color: var(--accent-gold);
+        }
+
+        /* Syntax Highlighting Colors */
+        .syn-punct { color: #8b949e; }
+        .syn-tag { color: #ff7b72; }
+        .syn-attr { color: #d2a8ff; }
+        .syn-str { color: #a5d6ff; }
+        .syn-comm { color: #8b949e; font-style: italic; }
+        .syn-key { color: #ff7b72; }
+
+        /* Caret Animation */
+        .caret {
+            display: inline-block;
+            width: 8px;
+            height: 1em;
+            background-color: var(--accent-gold);
+            vertical-align: middle;
+            margin-left: 2px;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* =========================================================
+           PREVIEW AREA
+           ========================================================= */
+        .preview-container {
+            flex: 1;
+            position: relative;
+            background: #fff; /* White background to mimic real browser */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        iframe {
+            width: 100%;
+            flex: 1;
+            border: none;
+            background: #000; /* Will be overridden by iframe content body */
+        }
+
+        /* Rendered DOM View (Hidden by default) */
+        .rendered-dom {
+            display: none;
+            flex: 1;
+            background: var(--bg-base);
+            color: var(--text-secondary);
+            padding: 1rem;
+            margin: 0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            overflow: auto;
+            white-space: pre-wrap;
+        }
+
+        .rendered-dom.active {
+            display: block;
+        }
+
+        /* Logs Area */
+        .log-area {
+            height: 80px;
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border-subtle);
+            padding: 0.5rem 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .log-entry {
+            animation: fadeIn 0.3s ease;
+        }
+        .log-entry.success { color: #4ade80; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Keyboard Shortcuts Tooltip */
+        .help-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            text-align: center;
+        }
+
+        /* =========================================================
+           RESPONSIVE DESIGN
+           ========================================================= */
+        @media (max-width: 992px) {
+            .workspace {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 500px;
+            }
+            .panel.editor-panel {
+                height: 400px;
+                transition: height var(--transition-smooth), opacity var(--transition-smooth);
+            }
+            .panel.editor-panel.collapsed {
+                height: 0;
+                opacity: 0;
+                margin-bottom: -1rem;
+                pointer-events: none;
+                border: none;
+            }
+        }
+
+        .mobile-toggle {
+            display: none;
+        }
+
+        @media (max-width: 992px) {
+            .mobile-toggle {
+                display: flex;
+            }
+            .hide-on-mobile {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <nav class="navbar" id="navbar">
+        <a href="index.html" class="brand-logo">
+            <span class="brand-dot"></span> Prado67
+        </a>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html" class="active">Home</a></li>
+            <li><a href="index2.html">Services</a></li>
+            <li><a href="index3.html">Pricing</a></li>
+            <li><a href="index4.html">Portfolio</a></li>
+            <li><a href="index5.html">Process</a></li>
+            <li><a href="index6.html">Start Project</a></li>
+            <li><a href="index7.html">Contact</a></li>
+        </ul>
+        <button class="hamburger" id="hamburger" aria-label="Toggle Navigation">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </button>
+    </nav>
+    
+    <div class="prado-container">
+        <header class="app-header">
+            <div class="brand-title">
+                <div class="brand-logo"></div>
+                Prado67 Studio
+            </div>
+            <div class="header-controls">
+                <label class="toggle-wrapper" title="Reduce animations for performance">
+                    <span class="hide-on-mobile">Low Power Mode</span>
+                    <input type="checkbox" id="lowPowerToggle">
+                    <div class="toggle-slider"></div>
+                </label>
+            </div>
+        </header>
+
+        <div class="mobile-toggle toolbar" style="justify-content: flex-end;">
+            <button id="toggleCodeBtn" class="active">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                Show / Hide Code
+            </button>
+        </div>
+
+        <main class="workspace">
+            <section class="panel editor-panel" id="editorPanel" aria-label="Code Editor">
+                <header class="panel-header">
+                    <div class="panel-title">Source Code</div>
+                    <div class="toolbar">
+                        <button id="playBtn" aria-label="Play/Pause typing animation" title="Play / Pause (Space)">
+                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </button>
+                        <button id="restartBtn" aria-label="Restart typing" title="Restart (R)">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        </button>
+                        
+                        <span style="width: 1px; height: 16px; background: var(--border-subtle); margin: 0 4px;"></span>
+                        
+                        <select id="speedSelect" aria-label="Typing Speed">
+                            <option value="150">Slow</option>
+                            <option value="60" selected>Normal</option>
+                            <option value="15">Fast</option>
+                            <option value="0">Instant</option>
+                        </select>
+
+                        <span style="width: 1px; height: 16px; background: var(--border-subtle); margin: 0 4px;"></span>
+
+                        <button id="copyBtn" aria-label="Copy Code" title="Copy to clipboard">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                        </button>
+                        <button id="downloadBtn" aria-label="Download HTML" title="Download .html file">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        </button>
+                    </div>
+                </header>
+                
+                <div class="editor-container">
+                    <div class="scroll-progress" id="scrollProgress"></div>
+                    <div class="line-numbers" id="lineNumbers"></div>
+                    <pre class="code-area" id="codeArea" role="textbox" aria-readonly="true" tabindex="0"></pre>
+                </div>
+            </section>
+
+            <section class="panel preview-panel" aria-label="Live Preview">
+                <header class="panel-header">
+                    <div class="panel-title">Live Preview</div>
+                    <div class="toolbar">
+                        <label class="toggle-wrapper" title="Auto-update preview while typing">
+                            <span style="font-size: 0.75rem;">Live Update</span>
+                            <input type="checkbox" id="liveUpdateToggle" checked>
+                            <div class="toggle-slider"></div>
+                        </label>
+                        
+                        <button id="applyBtn" class="btn-primary" style="display: none;">Apply</button>
+                        
+                        <span style="width: 1px; height: 16px; background: var(--border-subtle); margin: 0 4px;"></span>
+                        
+                        <button id="viewDomBtn" title="Toggle Rendered DOM view">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                        </button>
+                    </div>
+                </header>
+                
+                <div class="preview-container">
+                    <iframe id="previewIframe" sandbox="allow-scripts allow-forms" title="Live Website Preview"></iframe>
+                    
+                    <pre class="rendered-dom" id="renderedDom"></pre>
+                </div>
+                
+                <div class="log-area" id="logArea">
+                    <div class="log-entry">System initialized. Awaiting compilation...</div>
+                </div>
+            </section>
+        </main>
+
+        <div class="help-text">
+            Keyboard Shortcuts: [Space] Play / Pause &nbsp;|&nbsp; [R] Restart &nbsp;|&nbsp; Preview is securely sandboxed.
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================
+         * PRADO67 INTERACTIVE PREVIEW ENGINE
+         * =========================================================
+         * This script manages the typing animation, basic syntax 
+         * highlighting, and debounced iframe updates.
+         */
+
+        // 1. TARGET CODE (The Hero Section to be typed)
+        const TARGET_CODE = `<section class="prado-hero">
+  <div class="content">
+    <h1>Modern Websites Built With Clean Code</h1>
+    <p>Professional HTML, CSS & JavaScript — fast, accessible, and beautifully designed for the future.</p>
+    <a class="cta" href="#start" id="ctaBtn">Start Your Project</a>
+  </div>
+  <div class="visual">
+    <div class="card" id="glassCard">Prado67</div>
+  </div>
+</section>
+
+<style>
+/* Scoped Styles for Preview Component */
+:root { 
+  --primary: #d4af37; 
+  --bg: #09090b; 
+  --text: #f0f0f5; 
+}
+body { 
+  margin: 0; 
+  font-family: system-ui, sans-serif; 
+  background: var(--bg); 
+  color: var(--text); 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  min-height: 100vh; 
+  overflow: hidden; 
+}
+.prado-hero { 
+  display: flex; 
+  gap: 4rem; 
+  max-width: 1000px; 
+  padding: 2rem; 
+  align-items: center; 
+}
+.content { flex: 1.2; z-index: 2; }
+h1 { 
+  font-size: 3.5rem; 
+  margin: 0 0 1rem; 
+  line-height: 1.1; 
+  font-weight: 800; 
+  letter-spacing: -1px;
+}
+p { 
+  font-size: 1.15rem; 
+  opacity: 0.7; 
+  margin-bottom: 2.5rem; 
+  line-height: 1.6; 
+}
+.cta { 
+  display: inline-block; 
+  padding: 1rem 2rem; 
+  background: var(--primary); 
+  color: #000; 
+  text-decoration: none; 
+  font-weight: 600; 
+  border-radius: 6px; 
+  transition: transform 0.2s, box-shadow 0.2s; 
+}
+.cta:hover { 
+  transform: translateY(-3px); 
+  box-shadow: 0 10px 20px rgba(212, 175, 55, 0.2);
+}
+
+/* Glassmorphism Visual Placeholder */
+.visual { 
+  position: relative; 
+  width: 320px; 
+  height: 400px; 
+  perspective: 1000px; 
+}
+.card { 
+  width: 100%; 
+  height: 100%; 
+  background: rgba(255, 255, 255, 0.03); 
+  backdrop-filter: blur(12px); 
+  border: 1px solid rgba(255, 255, 255, 0.1); 
+  border-radius: 24px; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  font-size: 2.5rem; 
+  font-weight: 800; 
+  color: var(--primary); 
+  transform: rotateY(-15deg) rotateX(10deg); 
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); 
+  box-shadow: -20px 20px 40px rgba(0,0,0,0.6); 
+  user-select: none;
+}
+.card:hover { 
+  transform: rotateY(0deg) rotateX(0deg) translateY(-10px); 
+}
+
+@media (max-width: 768px) {
+  .prado-hero { flex-direction: column; text-align: center; }
+  .visual { width: 100%; max-width: 320px; height: 300px; }
+}
+</style>
+
+<script>
+// Micro-interaction logic executed securely in sandbox
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('ctaBtn');
+  
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    btn.textContent = 'Initializing...';
+    btn.style.background = '#fff';
+    
+    setTimeout(() => {
+      btn.textContent = 'Project Started ✓';
+      btn.style.background = 'var(--primary)';
+    }, 800);
+  });
+});
+<\/script>`;
+
+        // 2. STATE MANAGEMENT
+        const state = {
+            fullCode: TARGET_CODE,
+            currentIndex: 0,
+            isPlaying: false,
+            baseSpeed: 60,       // ms per keystroke base
+            isLiveUpdate: true,
+            isLowPower: false,
+            showRawDom: false,
+            typingTimer: null,
+            previewTimer: null,
+            debounceMs: 400      // iframe update delay
+        };
+
+        // 3. DOM ELEMENTS
+        const els = {
+            playBtn: document.getElementById('playBtn'),
+            restartBtn: document.getElementById('restartBtn'),
+            speedSelect: document.getElementById('speedSelect'),
+            copyBtn: document.getElementById('copyBtn'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            liveUpdateToggle: document.getElementById('liveUpdateToggle'),
+            applyBtn: document.getElementById('applyBtn'),
+            viewDomBtn: document.getElementById('viewDomBtn'),
+            lowPowerToggle: document.getElementById('lowPowerToggle'),
+            toggleCodeBtn: document.getElementById('toggleCodeBtn'),
+            
+            editorPanel: document.getElementById('editorPanel'),
+            codeArea: document.getElementById('codeArea'),
+            lineNumbers: document.getElementById('lineNumbers'),
+            scrollProgress: document.getElementById('scrollProgress'),
+            
+            iframe: document.getElementById('previewIframe'),
+            renderedDom: document.getElementById('renderedDom'),
+            logArea: document.getElementById('logArea')
+        };
+
+        // 4. CORE ENGINE FUNCTIONS
+
+        // A basic regex-based syntax highlighter (optimized for single file, no libs)
+        function highlightHTML(line) {
+            // Escape HTML structural characters first
+            let safe = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            
+            // Comments
+            if (safe.includes('&lt;!--')) {
+                return safe.replace(/(&lt;!--.*?--&gt;)/g, '<span class="syn-comm">$1</span>');
+            }
+            
+            // Strings
+            safe = safe.replace(/(".*?")/g, '<span class="syn-str">$1</span>');
+            safe = safe.replace(/('.*?')/g, '<span class="syn-str">$1</span>');
+            
+            // HTML Tags & Attributes
+            safe = safe.replace(/(&lt;\/?)([\w-]+)(.*?)(&gt;)/g, (match, p1, p2, p3, p4) => {
+                // p3 contains attributes, colorize them roughly
+                let attrs = p3.replace(/([a-zA-Z0-9-]+)=/g, '<span class="syn-attr">$1</span>=');
+                return `<span class="syn-punct">${p1}</span><span class="syn-tag">${p2}</span>${attrs}<span class="syn-punct">${p4}</span>`;
+            });
+
+            // Very basic CSS/JS keywords for style/script blocks
+            const keywords = ['var', 'let', 'const', 'function', 'document', 'addEventListener', 'setTimeout', 'flex', 'center', 'transform'];
+            const regex = new RegExp(`\\b(${keywords.join('|')})\\b`, 'g');
+            // Only apply keyword highlight if not inside a string/tag (naive approach, sufficient for demo)
+            safe = safe.replace(regex, '<span class="syn-key">$1</span>');
+
+            return safe;
+        }
+
+        // Render editor UI based on current index
+        function renderEditor() {
+            const currentText = state.fullCode.substring(0, state.currentIndex);
+            const lines = currentText.split('\n');
+            
+            let htmlOutput = '';
+            let lineNumOutput = '';
+            
+            lines.forEach((line, index) => {
+                const isLastLine = index === lines.length - 1;
+                const activeClass = isLastLine ? 'active' : '';
+                
+                // Highlight syntax
+                const highlighted = highlightHTML(line);
+                
+                // Add caret on the last line
+                const caret = (isLastLine && state.currentIndex < state.fullCode.length) ? '<span class="caret"></span>' : '';
+                
+                htmlOutput += `<div class="code-line ${activeClass}">${highlighted}${caret}</div>`;
+                lineNumOutput += `<div class="line-number">${index + 1}</div>`;
+            });
+
+            els.codeArea.innerHTML = htmlOutput;
+            els.lineNumbers.innerHTML = lineNumOutput;
+            
+            // Update Progress Bar
+            const progress = (state.currentIndex / state.fullCode.length) * 100;
+            els.scrollProgress.style.width = `${progress}%`;
+
+            // Auto-scroll to bottom
+            if (state.isPlaying) {
+                els.codeArea.scrollTop = els.codeArea.scrollHeight;
+                els.lineNumbers.scrollTop = els.lineNumbers.scrollHeight;
+            }
+        }
+
+        // Update the Iframe / DOM view
+        function updatePreview() {
+            const currentCode = state.fullCode.substring(0, state.currentIndex);
+            
+            if (state.showRawDom) {
+                els.renderedDom.textContent = currentCode;
+            } else {
+                els.iframe.srcdoc = currentCode;
+            }
+            
+            logMessage(`Preview rendered. Lines: ${currentCode.split('\n').length}`, 'success');
+        }
+
+        // Queue update (Debouncer)
+        function queuePreviewUpdate() {
+            if (!state.isLiveUpdate) return;
+            clearTimeout(state.previewTimer);
+            state.previewTimer = setTimeout(updatePreview, state.debounceMs);
+        }
+
+        // Typing Loop
+        function typeNext() {
+            if (!state.isPlaying || state.currentIndex >= state.fullCode.length) {
+                if (state.currentIndex >= state.fullCode.length) {
+                    pauseTyping();
+                    logMessage('Build complete.', 'success');
+                    // Final update push
+                    updatePreview();
+                }
+                return;
+            }
+
+            const char = state.fullCode[state.currentIndex];
+            state.currentIndex++;
+            
+            renderEditor();
+            queuePreviewUpdate();
+
+            // Calculate humanized delay
+            let delay = state.baseSpeed;
+            if (!state.isLowPower && state.baseSpeed > 0) {
+                if (char === '.' || char === ';' || char === '>') delay += 100;
+                if (char === '\n') delay += 200;
+                // Random variance +/- 30%
+                delay += (Math.random() * delay * 0.6) - (delay * 0.3); 
+            }
+
+            // If speed is 0 (Instant), type rest of chunk immediately
+            if (state.baseSpeed === 0) {
+                state.currentIndex = state.fullCode.length;
+                renderEditor();
+                updatePreview();
+                pauseTyping();
+                logMessage('Instant build complete.', 'success');
+                return;
+            }
+
+            state.typingTimer = setTimeout(typeNext, delay);
+        }
+
+        // Control Actions
+        function playTyping() {
+            if (state.currentIndex >= state.fullCode.length) state.currentIndex = 0;
+            state.isPlaying = true;
+            els.playBtn.innerHTML = '<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+            els.playBtn.classList.add('active');
+            logMessage('Typing resumed...');
+            typeNext();
+        }
+
+        function pauseTyping() {
+            state.isPlaying = false;
+            clearTimeout(state.typingTimer);
+            els.playBtn.innerHTML = '<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+            els.playBtn.classList.remove('active');
+        }
+
+        function togglePlay() {
+            state.isPlaying ? pauseTyping() : playTyping();
+        }
+
+        function restartTyping() {
+            pauseTyping();
+            state.currentIndex = 0;
+            els.iframe.srcdoc = '';
+            els.renderedDom.textContent = '';
+            renderEditor();
+            playTyping();
+        }
+
+        // Logging Utility
+        function logMessage(msg, type = '') {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            const logDiv = document.createElement('div');
+            logDiv.className = `log-entry ${type}`;
+            logDiv.textContent = `[${time}] ${msg}`;
+            
+            els.logArea.appendChild(logDiv);
+            
+            // Keep only last 4 logs
+            while (els.logArea.children.length > 4) {
+                els.logArea.removeChild(els.logArea.firstChild);
+            }
+            els.logArea.scrollTop = els.logArea.scrollHeight;
+        }
+
+        // Utilities
+        function downloadHTML() {
+            const currentCode = state.fullCode.substring(0, state.currentIndex);
+            const blob = new Blob([currentCode], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'prado67-preview.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            logMessage('Code downloaded.', 'success');
+        }
+
+        async function copyToClipboard() {
+            const currentCode = state.fullCode.substring(0, state.currentIndex);
+            try {
+                await navigator.clipboard.writeText(currentCode);
+                logMessage('Code copied to clipboard.', 'success');
+                
+                const originalIcon = els.copyBtn.innerHTML;
+                els.copyBtn.innerHTML = '<svg width="14" height="14" fill="none" stroke="#4ade80" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+                setTimeout(() => els.copyBtn.innerHTML = originalIcon, 2000);
+            } catch (err) {
+                logMessage('Failed to copy.', 'error');
+            }
+        }
+
+        // 5. EVENT LISTENERS
+        els.playBtn.addEventListener('click', togglePlay);
+        els.restartBtn.addEventListener('click', restartTyping);
+        
+        els.speedSelect.addEventListener('change', (e) => {
+            state.baseSpeed = parseInt(e.target.value, 10);
+            logMessage(`Speed changed to ${e.target.options[e.target.selectedIndex].text}`);
+        });
+
+        els.liveUpdateToggle.addEventListener('change', (e) => {
+            state.isLiveUpdate = e.target.checked;
+            els.applyBtn.style.display = state.isLiveUpdate ? 'none' : 'flex';
+            if (state.isLiveUpdate) updatePreview();
+        });
+
+        els.applyBtn.addEventListener('click', updatePreview);
+
+        els.viewDomBtn.addEventListener('click', () => {
+            state.showRawDom = !state.showRawDom;
+            els.viewDomBtn.classList.toggle('active', state.showRawDom);
+            
+            if (state.showRawDom) {
+                els.iframe.style.display = 'none';
+                els.renderedDom.classList.add('active');
+            } else {
+                els.iframe.style.display = 'block';
+                els.renderedDom.classList.remove('active');
+            }
+            updatePreview();
+        });
+
+        els.lowPowerToggle.addEventListener('change', (e) => {
+            state.isLowPower = e.target.checked;
+            document.body.classList.toggle('low-power', state.isLowPower);
+            logMessage(`Low Power Mode ${state.isLowPower ? 'Enabled' : 'Disabled'}`);
+        });
+
+        els.copyBtn.addEventListener('click', copyToClipboard);
+        els.downloadBtn.addEventListener('click', downloadHTML);
+
+        // Mobile Show/Hide code toggle
+        els.toggleCodeBtn.addEventListener('click', () => {
+            els.editorPanel.classList.toggle('collapsed');
+            els.toggleCodeBtn.classList.toggle('active');
+        });
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Ignore if focus is in an input/textarea (though we have none here currently)
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            
+            if (e.code === 'Space') {
+                e.preventDefault(); // prevent page scroll
+                togglePlay();
+            } else if (e.code === 'KeyR') {
+                restartTyping();
+            }
+        });
+
+        // 6. INITIALIZATION
+        function init() {
+            // Start with ~10% of code already typed for visual interest on load
+            state.currentIndex = Math.floor(state.fullCode.indexOf('<style>'));
+            if (state.currentIndex === -1) state.currentIndex = 50;
+            
+            renderEditor();
+            updatePreview();
+            
+            // Auto-start typing after short delay
+            setTimeout(() => {
+                playTyping();
+            }, 1000);
+        }
+
+        // Run
+        init();
+    </script>
+</body>
+</html>
